@@ -1,16 +1,17 @@
 {
  "rules": [
   {
-   "id": "rmx3gir5t",
-   "name": "배당 매수지표v2",
+   "id": "rmx7j5p6j",
+   "name": "배당 매수지표v3",
    "market": "kr",
    "mode": "daily",
    "filter": {
-    "minY": "4",
+    "minY": "3",
     "minPo": "10",
     "maxPo": "90",
     "minRoe": "10",
     "minVs": "43",
+    "minNextY": "1",
     "years": "3",
     "sec": "",
     "mkt": "",
