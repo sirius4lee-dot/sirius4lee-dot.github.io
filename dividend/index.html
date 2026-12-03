@@ -198,6 +198,7 @@ dialog::backdrop{background:rgba(10,13,19,0.5);}
       <label class="f-item">최대 배당성향 (%)<input type="number" id="fMaxPo" step="10" min="0" value="100"></label>
       <label class="f-item">최소 ROE (%)<input type="number" id="fMinRoe" step="1" placeholder="제한 없음"></label>
       <label class="f-item">최소 평균 대비 (%)<input type="number" id="fMinVs" step="5" placeholder="제한 없음"></label>
+      <label class="f-item">최소 1회 수익률 (%)<input type="number" id="fMinNextY" step="0.5" min="0" placeholder="제한 없음"></label>
       <label class="f-item" id="fYearsWrap"><span id="fYearsLabel">최소 연속 배당 연수</span><input type="number" id="fYears" step="1" min="0" value="0"></label>
       <label class="f-item">업종<select id="fSec"><option value="">전체</option></select></label>
       <label class="f-item" id="fMktWrap">시장<select id="fMkt"><option value="">전체</option><option>KOSPI</option><option>KOSDAQ</option></select></label>
@@ -282,7 +283,7 @@ dialog::backdrop{background:rgba(10,13,19,0.5);}
     { k:"roe",    label:"수익성 (ROE)",      w:10, hint:"자기자본 대비 순이익" },
     { k:"streak", label:"연속 배당",        w:10, hint:"미국: 미삭감 연수, 한국: 최근 3년 중 배당 연수" },
   ];
-  const DEF_FILTER = { minY:2, minPo:"", maxPo:100, minRoe:"", minVs:"", years:0, sec:"", mkt:"", ex:"", q:"", trap:true };
+  const DEF_FILTER = { minY:2, minPo:"", maxPo:100, minRoe:"", minVs:"", minNextY:"", years:0, sec:"", mkt:"", ex:"", q:"", trap:true };
   const PAGE = 10, STEP = 20;
   const FREQ = { 12:"월배당", 4:"분기", 2:"반기", 1:"연 1회" };
   const TODAY = (() => { const d = new Date(); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); })();
@@ -395,6 +396,7 @@ dialog::backdrop{background:rgba(10,13,19,0.5);}
       && (filt.minPo === "" || filt.minPo == null || (r.payout != null && r.payout !== -1 && r.payout >= +filt.minPo))
       && (filt.minRoe === "" || filt.minRoe == null || (r.roe != null && r.roe >= +filt.minRoe))
       && (filt.minVs === "" || filt.minVs == null || (r.vs != null && r.vs >= +filt.minVs))
+      && (filt.minNextY === "" || filt.minNextY == null || (r.nextY != null && r.nextY >= +filt.minNextY))
       && (r.years || 0) >= (+filt.years || 0)
       && (!filt.sec || r.sec === filt.sec)
       && (market !== "kr" || !filt.mkt || r.m === filt.mkt)
@@ -409,6 +411,7 @@ dialog::backdrop{background:rgba(10,13,19,0.5);}
     { k:"n",      label:"종목", l:true },
     { k:"score",  label:"점수" },
     { k:"y",      label:"배당수익률" },
+    { k:"nextY",  label:"1회 수익률" },
     { k:"vs",     label:"평균 대비" },
     { k:"dps",    label:"주당배당금" },
     { k:"freq", label:"주기" }, { k:"exDays", label:"다음 배당락" },
@@ -446,7 +449,7 @@ dialog::backdrop{background:rgba(10,13,19,0.5);}
     const soon = r.exDays <= 14;
     const bd = r.exBd > 0 ? ` · ${r.exBd}거래일 전` : "";
     const win = inWin(r) ? `<span class="tag good">매수 적기</span> ` : "";
-    return `<span class="${soon ? "y-main" : ""}">${r.exConfirmed ? `<span class="tag good">확정</span> ` : `<span class="tag">예상</span> `}${md(r.nextEx)} <span class="${soon ? "up" : "muted"}">D-${r.exDays}</span></span><span class="chg muted">${win}${dayNum(r.buyBy) < 0 ? "매수 마감 지남" : md(r.buyBy) + "까지 매수"} · 1회 ${pct(r.nextY)}${bd}</span>`;
+    return `<span class="${soon ? "y-main" : ""}">${r.exConfirmed ? `<span class="tag good">확정</span> ` : `<span class="tag">예상</span> `}${md(r.nextEx)} <span class="${soon ? "up" : "muted"}">D-${r.exDays}</span></span><span class="chg muted">${win}${dayNum(r.buyBy) < 0 ? "매수 마감 지남" : md(r.buyBy) + "까지 매수"}${bd}</span>`;
   }
   const poFmt = v => v == null ? "–" : v === -1 ? `<span class="down">적자</span>` : `<span class="${v > 100 ? "up" : ""}">${fmtN(v, 0)}%</span>`;
   function render(){
@@ -474,6 +477,7 @@ dialog::backdrop{background:rgba(10,13,19,0.5);}
         <td class="l"><div class="nm">${r.n}<small>${r.t}${market === "kr" ? " · " + r.m : ""}${r.sec ? " · " + r.sec : ""}</small></div></td>
         <td><span class="score"><span class="bar"><i style="width:${r.score.toFixed(0)}%"></i></span><b>${r.score.toFixed(0)}</b></span></td>
         <td><span class="y-main">${pct(r.y)}</span>${chgHtml(r)}</td>
+        <td>${r.nextY == null ? `<span class="muted">–</span>` : `${pct(r.nextY)}${r.nextKind ? `<span class="chg muted">${r.nextKind}</span>` : ""}`}</td>
         <td class="${r.vs == null ? "muted" : r.vs >= 0 ? "up" : "down"}">${r.vs == null ? "–" : (r.vs >= 0 ? "+" : "") + fmtN(r.vs, 0) + "%"}</td>
         <td>${dpsFmt(r.dps)}</td>
         <td class="l">${FREQ[r.freq] || "–"}</td><td>${exCell(r)}</td>
@@ -488,7 +492,7 @@ dialog::backdrop{background:rgba(10,13,19,0.5);}
         <td>${r.debt == null ? "–" : fmtN(r.debt, 0) + "%"}</td>
         <td>${capFmt(r)}</td>
         <td class="l">${flags(r).map(([c, t]) => `<span class="tag ${c}">${t}</span>`).join("")}${r.stale ? `<span class="tag warn">어제 값</span>` : ""}</td>
-      </tr>`).join("") : `<tr><td class="l" colspan="19" style="padding:24px;color:var(--muted)">조건에 맞는 종목이 없어요. 조건을 완화해 보세요.</td></tr>`;
+      </tr>`).join("") : `<tr><td class="l" colspan="20" style="padding:24px;color:var(--muted)">조건에 맞는 종목이 없어요. 조건을 완화해 보세요.</td></tr>`;
     $("tbody").querySelectorAll("tr[data-t]").forEach(tr => {
       tr.addEventListener("click", () => openDetail(tr.dataset.t));
       tr.addEventListener("keydown", e => { if (e.key === "Enter") openDetail(tr.dataset.t); });
@@ -523,7 +527,7 @@ dialog::backdrop{background:rgba(10,13,19,0.5);}
     }));
   }
   function syncFilters(){
-    $("fMinY").value = filt.minY; $("fMaxPo").value = filt.maxPo; $("fMinPo").value = filt.minPo ?? ""; $("fMinRoe").value = filt.minRoe ?? ""; $("fMinVs").value = filt.minVs ?? ""; $("fYears").value = filt.years;
+    $("fMinY").value = filt.minY; $("fMaxPo").value = filt.maxPo; $("fMinPo").value = filt.minPo ?? ""; $("fMinRoe").value = filt.minRoe ?? ""; $("fMinVs").value = filt.minVs ?? ""; $("fMinNextY").value = filt.minNextY ?? ""; $("fYears").value = filt.years;
     $("fQ").value = filt.q; $("fTrap").checked = filt.trap; $("fMkt").value = filt.mkt;
     const secs = [...new Set((DATA[market]?.rows || []).filter(r => r.y > 0).map(r => r.sec).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko"));
     if (!secs.includes(filt.sec)) filt.sec = "";
@@ -535,11 +539,11 @@ dialog::backdrop{background:rgba(10,13,19,0.5);}
   }
   function bindFilters(){
     const upd = () => {
-      filt = { minY:$("fMinY").value, minPo:$("fMinPo").value, maxPo:$("fMaxPo").value, minRoe:$("fMinRoe").value, minVs:$("fMinVs").value, years:$("fYears").value, sec:$("fSec").value,
+      filt = { minY:$("fMinY").value, minPo:$("fMinPo").value, maxPo:$("fMaxPo").value, minRoe:$("fMinRoe").value, minVs:$("fMinVs").value, minNextY:$("fMinNextY").value, years:$("fYears").value, sec:$("fSec").value,
                mkt:$("fMkt").value, ex:$("fEx").value, q:$("fQ").value, trap:$("fTrap").checked };
       store.set("divFilter", { ...filt, q:"" }); showN = PAGE; render();
     };
-    ["fMinY","fMinPo","fMaxPo","fMinRoe","fMinVs","fYears","fSec","fMkt","fEx","fQ","fTrap"].forEach(id => $(id).addEventListener(id === "fQ" ? "input" : "change", upd));
+    ["fMinY","fMinPo","fMaxPo","fMinRoe","fMinVs","fMinNextY","fYears","fSec","fMkt","fEx","fQ","fTrap"].forEach(id => $(id).addEventListener(id === "fQ" ? "input" : "change", upd));
     $("resetBtn").addEventListener("click", () => {
       weights = Object.fromEntries(FACTORS.map(f => [f.k, f.w])); filt = { ...DEF_FILTER };
       store.set("divWeights", weights); store.set("divFilter", filt);
@@ -691,6 +695,7 @@ dialog::backdrop{background:rgba(10,13,19,0.5);}
     if (has(f.maxPo)) a.push(`배당성향 ${f.maxPo}% 이하`);
     if (has(f.minRoe)) a.push(`ROE ${f.minRoe}%+`);
     if (has(f.minVs)) a.push(`평균 대비 ${f.minVs}%+`);
+    if (has(f.minNextY)) a.push(`1회 ${f.minNextY}%+`);
     if (+f.years) a.push(`${r.market === "us" ? "연속 배당" : "배당 연수"} ${f.years}년+`);
     if (f.sec) a.push(f.sec);
     if (r.market === "kr" && f.mkt) a.push(f.mkt);
